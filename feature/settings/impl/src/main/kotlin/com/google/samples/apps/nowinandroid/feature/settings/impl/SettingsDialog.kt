@@ -18,7 +18,9 @@
 
 package com.google.samples.apps.nowinandroid.feature.settings.impl
 
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,13 +44,16 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -136,6 +141,7 @@ fun SettingsDialog(
                 }
                 HorizontalDivider(Modifier.padding(top = 8.dp))
                 LinksPanel()
+                VersionText()
             }
             TrackScreenViewEvent(screenName = "Settings")
         },
@@ -283,6 +289,40 @@ private fun LinksPanel() {
             Text(text = stringResource(string.feature_settings_impl_feedback))
         }
     }
+}
+
+@Composable
+private fun VersionText() {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val version = remember(context, isPreview) {
+        if (isPreview) {
+            "1.0.0" to "1"
+        } else {
+            runCatching { appVersion(context) }.getOrNull()
+        }
+    } ?: return
+    Text(
+        text = stringResource(string.feature_settings_impl_app_version, version.first, version.second),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    )
+}
+
+@Suppress("DEPRECATION")
+private fun appVersion(context: Context): Pair<String, String>? {
+    val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+    val versionName = packageInfo.versionName ?: return null
+    val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        packageInfo.longVersionCode
+    } else {
+        packageInfo.versionCode.toLong()
+    }
+    return versionName to versionCode.toString()
 }
 
 @Preview
